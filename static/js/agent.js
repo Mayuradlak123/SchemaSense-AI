@@ -97,24 +97,34 @@ async function sendMessage() {
     showTyping(true);
 
     try {
-        const res = await fetch('/api/agent/chat', {
+        const res = await window.apiFetch('/api/agent/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ session_id: sessionId, message }),
+            body: { session_id: sessionId, message },
         });
         const data = await res.json();
+
         showTyping(false);
 
         if (data.success) {
             appendAIMessage(data);
         } else {
-            appendErrorMessage(data.error || 'An error occurred.');
+            let msg = data.error || data.detail || 'An error occurred.';
+            if (typeof msg === 'object') {
+                if (Array.isArray(msg)) {
+                    msg = msg.map(e => `${e.loc?.join('.') || 'error'}: ${e.msg}`).join(', ');
+                } else {
+                    msg = JSON.stringify(msg);
+                }
+            }
+            appendErrorMessage(msg);
         }
     } catch (err) {
         showTyping(false);
         appendErrorMessage(err.message);
     }
 }
+
 
 function appendMessage(role, content) {
     const msgs = document.getElementById('chat-messages');
@@ -217,10 +227,10 @@ function insertPrompt(text) {
 async function disconnectDB() {
     if (!sessionId) return;
     try {
-        await fetch('/api/disconnect', {
+        await window.apiFetch('/api/disconnect', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ session_id: sessionId }),
+            body: { session_id: sessionId },
         });
     } catch (_) { }
     sessionStorage.clear();

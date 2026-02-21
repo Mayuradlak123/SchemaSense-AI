@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
+
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{% block title %}SchemaSense AI{% endblock %}</title>
-    <meta name="description" content="{% block description %}AI-powered multi-database schema analyzer and intelligent query generator{% endblock %}" />
+    <meta name="description"
+        content="{% block description %}AI-powered multi-database schema analyzer and intelligent query generator{% endblock %}" />
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -15,7 +17,7 @@
                 extend: {
                     colors: {
                         brand: {
-                            50:  '#f0f4ff',
+                            50: '#f0f4ff',
                             100: '#e0eaff',
                             400: '#818cf8',
                             500: '#6366f1',
@@ -50,23 +52,139 @@
     </script>
 
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
 
     <!-- Highlight.js for code syntax highlighting -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 
+    <!-- CryptoJS for E2E Encryption -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script>
+        /**
+         * Standardized Encryption Utility for SchemaSense AI
+         */
+        window.AppCrypto = {
+            _key: null,
+            _initPromise: null,
+
+            async init() {
+                if (this._key) return true;
+                if (this._initPromise) return this._initPromise;
+
+                this._initPromise = (async () => {
+                    try {
+                        let cachedKey = sessionStorage.getItem('e2e_key');
+                        if (!cachedKey) {
+                            const res = await fetch('/api/handshake');
+                            const data = await res.json();
+                            if (data.key) {
+                                cachedKey = data.key;
+                                sessionStorage.setItem('e2e_key', cachedKey);
+                            }
+                        }
+
+                        if (cachedKey) {
+                            const standardBase64 = cachedKey.replace(/-/g, '+').replace(/_/g, '/');
+                            this._key = CryptoJS.enc.Base64.parse(standardBase64);
+                            if (this._key.sigBytes > 32) {
+                                this._key = CryptoJS.lib.WordArray.create(this._key.words.slice(0, 8), 32);
+                            }
+                            return true;
+                        }
+                    } catch (e) {
+                        console.error('Encryption handshake failed:', e);
+                    } finally {
+                        this._initPromise = null;
+                    }
+                    return false;
+                })();
+
+                return this._initPromise;
+            },
+
+            encrypt(data) {
+                if (!this._key) return data;
+                const iv = CryptoJS.lib.WordArray.random(16);
+                const encrypted = CryptoJS.AES.encrypt(JSON.stringify(data), this._key, {
+                    iv: iv,
+                    mode: CryptoJS.mode.CBC,
+                    padding: CryptoJS.pad.Pkcs7
+                });
+                return {
+                    cipher: encrypted.ciphertext.toString(CryptoJS.enc.Base64),
+                    iv: iv.toString(CryptoJS.enc.Base64)
+                };
+            },
+
+            decrypt(payload) {
+                if (!this._key || !payload.cipher || !payload.iv) return payload;
+                const iv = CryptoJS.enc.Base64.parse(payload.iv);
+                const decrypted = CryptoJS.AES.decrypt(payload.cipher, this._key, {
+                    iv: iv,
+                    mode: CryptoJS.mode.CBC,
+                    padding: CryptoJS.pad.Pkcs7
+                });
+                return JSON.parse(decrypted.toString(CryptoJS.enc.Utf8));
+            }
+        };
+
+        // Standardized fetch that handles encryption
+        window.apiFetch = async (url, options = {}) => {
+            await window.AppCrypto.init();
+
+            if (options.body && typeof options.body === 'object') {
+                options.body = JSON.stringify(window.AppCrypto.encrypt(options.body));
+            }
+
+            const res = await fetch(url, options);
+
+            // Handle JSON responses (regardless of ok/status)
+            const contentType = res.headers.get("content-type");
+            if (contentType && contentType.includes("application/json")) {
+                try {
+                    const data = await res.json();
+                    if (data.cipher && data.iv) {
+                        const decrypted = window.AppCrypto.decrypt(data);
+                        return {
+                            ok: res.ok,
+                            status: res.status,
+                            json: async () => decrypted
+                        };
+                    }
+                    return {
+                        ok: res.ok,
+                        status: res.status,
+                        json: async () => data
+                    };
+                } catch (e) {
+                    console.error("Failed to parse/decrypt JSON response:", e);
+                }
+            }
+            return res;
+        };
+
+    </script>
+
     <style>
-        body { background-color: #0f0f1a; }
+        body {
+            background-color: #0f0f1a;
+        }
+
         .glass {
             background: rgba(26, 26, 46, 0.8);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border: 1px solid rgba(99, 102, 241, 0.15);
         }
+
         .gradient-border {
             position: relative;
         }
+
         .gradient-border::before {
             content: '';
             position: absolute;
@@ -79,15 +197,36 @@
             mask-composite: exclude;
             pointer-events: none;
         }
-        .glow { box-shadow: 0 0 30px rgba(99, 102, 241, 0.2); }
-        .glow-sm { box-shadow: 0 0 15px rgba(99, 102, 241, 0.15); }
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #13131f; }
-        ::-webkit-scrollbar-thumb { background: #4338ca; border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: #6366f1; }
+
+        .glow {
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.2);
+        }
+
+        .glow-sm {
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.15);
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #13131f;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #4338ca;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6366f1;
+        }
     </style>
     {% block extra_head %}{% endblock %}
 </head>
+
 <body class="font-sans text-gray-100 min-h-screen">
 
     <!-- Navbar -->
@@ -96,9 +235,11 @@
             <div class="flex items-center justify-between h-16">
                 <!-- Logo -->
                 <a href="/" class="flex items-center gap-3 group">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
+                    <div
+                        class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
                         <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
                         </svg>
                     </div>
                     <div>
@@ -109,13 +250,16 @@
 
                 <!-- Nav links -->
                 <div class="flex items-center gap-2">
-                    <a href="/" id="nav-connect" class="px-4 py-2 rounded-lg text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all">
+                    <a href="/" id="nav-connect"
+                        class="px-4 py-2 rounded-lg text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all">
                         🔌 Connect
                     </a>
-                    <a href="/agent" id="nav-agent" class="px-4 py-2 rounded-lg text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all">
+                    <a href="/agent" id="nav-agent"
+                        class="px-4 py-2 rounded-lg text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all">
                         🤖 AI Agent
                     </a>
-                    <a href="/docs" target="_blank" class="px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-gray-200 transition-all">
+                    <a href="/docs" target="_blank"
+                        class="px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-gray-200 transition-all">
                         📖 API Docs
                     </a>
                 </div>
@@ -138,4 +282,5 @@
         hljs.highlightAll();
     </script>
 </body>
+
 </html>

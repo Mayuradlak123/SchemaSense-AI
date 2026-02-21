@@ -120,13 +120,14 @@ async function handleConnect(e) {
     document.getElementById('error-msg').classList.add('hidden');
 
     try {
-        const res = await fetch('/api/connect', {
+        const res = await window.apiFetch('/api/connect', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ db_type: selectedDB, credentials }),
+            body: { db_type: selectedDB, credentials }, // apiFetch handles stringifying and encrypting objects
         });
 
         const data = await res.json();
+        console.log('Connection Response Data:', data);
 
         if (!res.ok) {
             throw new Error(data.detail || 'Connection failed');
@@ -142,15 +143,30 @@ async function handleConnect(e) {
             // Redirect to agent page
             window.location.href = '/agent';
         } else {
-            throw new Error(data.message || 'Unknown error');
+            // Robust error extraction
+            let msg = data.message || data.detail || 'Unknown error';
+            if (typeof msg === 'object') msg = JSON.stringify(msg);
+            throw new Error(msg);
         }
+
     } catch (err) {
-        document.getElementById('error-text').textContent = err.message;
+        let displayMsg = err.message;
+        try {
+            const parsed = JSON.parse(err.message);
+            if (Array.isArray(parsed)) {
+                displayMsg = parsed.map(e => `${e.loc.join('.')}: ${e.msg}`).join(', ');
+            } else if (typeof parsed === 'object') {
+                displayMsg = parsed.msg || parsed.message || JSON.stringify(parsed);
+            }
+        } catch (e) { }
+
+        document.getElementById('error-text').textContent = displayMsg;
         document.getElementById('error-msg').classList.remove('hidden');
     } finally {
         setLoading(false);
     }
 }
+
 
 function setLoading(loading) {
     const btn = document.getElementById('connect-btn');
@@ -161,3 +177,4 @@ function setLoading(loading) {
     text.textContent = loading ? 'Connecting...' : '🔌 Connect & Analyze Schema';
     spinner.classList.toggle('hidden', !loading);
 }
+
