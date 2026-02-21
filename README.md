@@ -1,6 +1,12 @@
 # 🧠 SchemaSense AI — AI-Powered Multi-Database Schema Analyzer
 
 SchemaSense AI is a state-of-the-art database analysis tool that allows users to connect to various databases, explore their schemas, and query them using natural language. It leverages **LangGraph**, **Groq (Mistral-8x7b)**, and **FastAPI** to provide a seamless, high-performance experience with **End-to-End Encryption** for maximum security.
+<img width="1908" height="899" alt="image" src="https://github.com/user-attachments/assets/f002c6dc-1eb9-4867-9e25-82ce15dfea34" />
+<img width="1915" height="912" alt="image" src="https://github.com/user-attachments/assets/cb2a588d-c1a1-44a5-90ec-bf806ef2d918" />
+<img width="1919" height="938" alt="image" src="https://github.com/user-attachments/assets/e66ebdcb-b3fe-43a5-b2c9-efbb9717a7e9" />
+<img width="1920" height="919" alt="image" src="https://github.com/user-attachments/assets/0d4eb342-38ed-463c-9aa5-aada594cbec3" />
+<img width="1920" height="911" alt="image" src="https://github.com/user-attachments/assets/0d86bafa-9630-49fb-98f8-6bdb543e3b92" />
+
 
 ---
 
