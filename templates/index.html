@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}SchemaSense AI — Connect Your Database{% endblock %}
+{% block description %}Connect to MongoDB, MySQL, PostgreSQL, SQL Server, or SQLite and let AI analyze your schema{%
+endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-16 animate-fade-in">
+
+    <!-- Hero -->
+    <div class="text-center mb-14">
+        <div
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-900/40 border border-indigo-500/30 text-indigo-300 text-sm font-medium mb-6">
+            <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse-slow"></span>
+            AI-Powered Database Intelligence
+        </div>
+        <h1 class="text-5xl font-bold text-white mb-4 leading-tight">
+            Connect Your <span
+                class="bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">Database</span>
+        </h1>
+        <p class="text-gray-400 text-lg max-w-2xl mx-auto">
+            Choose your database type, enter connection details, and let SchemaSense AI analyze your schema and answer
+            queries in plain English.
+        </p>
+    </div>
+
+    <!-- DB Type Selector -->
+    <div class="mb-10">
+        <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4 text-center">Select Database Type
+        </h2>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3" id="db-type-grid">
+            <!-- MongoDB -->
+            <button onclick="selectDB('mongodb')" id="btn-mongodb"
+                class="db-card group relative flex flex-col items-center gap-3 p-5 rounded-2xl glass border border-transparent hover:border-indigo-500/50 transition-all duration-200 cursor-pointer hover:glow-sm">
+                <div
+                    class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl bg-green-900/30 group-hover:scale-110 transition-transform">
+                    🍃</div>
+                <span class="text-sm font-semibold text-gray-200">MongoDB</span>
+            </button>
+            <!-- MySQL -->
+            <button onclick="selectDB('mysql')" id="btn-mysql"
+                class="db-card group relative flex flex-col items-center gap-3 p-5 rounded-2xl glass border border-transparent hover:border-indigo-500/50 transition-all duration-200 cursor-pointer hover:glow-sm">
+                <div
+                    class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl bg-blue-900/30 group-hover:scale-110 transition-transform">
+                    🐬</div>
+                <span class="text-sm font-semibold text-gray-200">MySQL</span>
+            </button>
+            <!-- PostgreSQL -->
+            <button onclick="selectDB('postgresql')" id="btn-postgresql"
+                class="db-card group relative flex flex-col items-center gap-3 p-5 rounded-2xl glass border border-transparent hover:border-indigo-500/50 transition-all duration-200 cursor-pointer hover:glow-sm">
+                <div
+                    class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl bg-cyan-900/30 group-hover:scale-110 transition-transform">
+                    🐘</div>
+                <span class="text-sm font-semibold text-gray-200">PostgreSQL</span>
+            </button>
+            <!-- SQL Server -->
+            <button onclick="selectDB('sqlserver')" id="btn-sqlserver"
+                class="db-card group relative flex flex-col items-center gap-3 p-5 rounded-2xl glass border border-transparent hover:border-indigo-500/50 transition-all duration-200 cursor-pointer hover:glow-sm">
+                <div
+                    class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl bg-red-900/30 group-hover:scale-110 transition-transform">
+                    🪟</div>
+                <span class="text-sm font-semibold text-gray-200">SQL Server</span>
+            </button>
+            <!-- SQLite -->
+            <button onclick="selectDB('sqlite')" id="btn-sqlite"
+                class="db-card group relative flex flex-col items-center gap-3 p-5 rounded-2xl glass border border-transparent hover:border-indigo-500/50 transition-all duration-200 cursor-pointer hover:glow-sm">
+                <div
+                    class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl bg-yellow-900/30 group-hover:scale-110 transition-transform">
+                    📂</div>
+                <span class="text-sm font-semibold text-gray-200">SQLite</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Connection Form -->
+    <div id="connection-form-container" class="hidden animate-slide-up">
+        <div class="glass gradient-border rounded-2xl p-8 glow">
+            <div class="flex items-center gap-3 mb-6">
+                <div id="form-db-icon"
+                    class="w-10 h-10 rounded-xl flex items-center justify-center text-xl bg-indigo-900/50"></div>
+                <div>
+                    <h3 id="form-db-title" class="text-lg font-bold text-white"></h3>
+                    <p class="text-sm text-gray-500">Enter your connection details</p>
+                </div>
+            </div>
+
+            <form id="connection-form" onsubmit="handleConnect(event)">
+                <div id="form-fields" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+
+                <!-- Notice -->
+                <div class="flex items-start gap-3 p-4 rounded-xl bg-indigo-950/50 border border-indigo-800/30 mb-6">
+                    <span class="text-indigo-400 mt-0.5">🔒</span>
+                    <p class="text-xs text-indigo-300/80 leading-relaxed">
+                        Your credentials are <strong>encrypted end-to-end</strong> using Fernet symmetric encryption and
+                        stored only in server memory for this session. Nothing is saved to disk or any database.
+                    </p>
+                </div>
+
+                <button type="submit" id="connect-btn"
+                    class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold text-base transition-all duration-200 hover:shadow-lg hover:shadow-indigo-500/30 active:scale-95 flex items-center justify-center gap-2">
+                    <span id="btn-text">🔌 Connect & Analyze Schema</span>
+                    <svg id="btn-spinner" class="hidden w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4">
+                        </circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z">
+                        </path>
+                    </svg>
+                </button>
+            </form>
+
+            <!-- Error message -->
+            <div id="error-msg"
+                class="hidden mt-4 p-4 rounded-xl bg-red-900/30 border border-red-500/30 text-red-300 text-sm flex items-start gap-2">
+                <span>❌</span>
+                <span id="error-text"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features row -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-16 pt-10 border-t border-white/5">
+        <div class="text-center p-6">
+            <div class="text-3xl mb-3">🔍</div>
+            <h3 class="font-semibold text-white mb-1">Full Schema Analysis</h3>
+            <p class="text-gray-500 text-sm">Automatically discovers all tables, columns, types, and relationships.</p>
+        </div>
+        <div class="text-center p-6">
+            <div class="text-3xl mb-3">🤖</div>
+            <h3 class="font-semibold text-white mb-1">AI Query Generation</h3>
+            <p class="text-gray-500 text-sm">Ask in plain English. Get production-ready SQL or MongoDB queries.</p>
+        </div>
+        <div class="text-center p-6">
+            <div class="text-3xl mb-3">🔒</div>
+            <h3 class="font-semibold text-white mb-1">Zero Data Leakage</h3>
+            <p class="text-gray-500 text-sm">Credentials encrypted in memory. Nothing persisted anywhere.</p>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/connection.js"></script>
+{% endblock %}

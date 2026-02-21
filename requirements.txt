@@ -1,0 +1,35 @@
+# FastAPI and web framework
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+# Template rendering
+jinja2>=3.1.2
+
+# Environment and configuration
+python-dotenv>=1.0.0
+
+# HTTP client
+httpx>=0.25.0
+
+# Security & Encryption
+cryptography>=41.0.0
+
+# LLM - Groq
+groq>=0.4.0
+
+# LangGraph & LangChain
+langgraph>=0.1.0
+langchain>=0.1.0
+langchain-core>=0.1.0
+
+# Database Connectors
+pymongo>=4.6.0
+pymysql>=1.1.0
+psycopg2-binary>=2.9.9
+pyodbc>=5.0.0
+
+# Async support
+anyio>=4.0.0
+aiofiles>=23.0.0

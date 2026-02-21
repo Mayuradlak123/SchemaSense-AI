@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}SchemaSense AI — Query Agent{% endblock %}
+{% block description %}Ask your database anything in plain English{% endblock %}
+
+{% block extra_head %}
+<style>
+    .chat-message {
+        animation: slideUp 0.3s ease-out;
+    }
+
+    .typing-dot {
+        animation: pulse 1.4s infinite;
+    }
+
+    .typing-dot:nth-child(2) {
+        animation-delay: 0.2s;
+    }
+
+    .typing-dot:nth-child(3) {
+        animation-delay: 0.4s;
+    }
+
+    #chat-messages {
+        scroll-behavior: smooth;
+    }
+
+    .schema-tree-item {
+        transition: background 0.15s;
+    }
+
+    .result-table {
+        font-size: 0.78rem;
+    }
+
+    pre code.hljs {
+        border-radius: 0.75rem !important;
+        padding: 1rem !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="flex h-[calc(100vh-64px)]">
+
+    <!-- ─── LEFT SIDEBAR: Schema Explorer ──────────────────────────── -->
+    <aside class="w-72 flex-shrink-0 glass border-r border-indigo-900/30 flex flex-col overflow-hidden">
+        <!-- DB Info Header -->
+        <div class="p-4 border-b border-indigo-900/30">
+            <div class="flex items-center gap-3 mb-3">
+                <div id="sidebar-db-icon"
+                    class="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center text-base">
+                    🔌</div>
+                <div class="flex-1 min-w-0">
+                    <p id="sidebar-db-type" class="text-xs text-indigo-400 font-semibold uppercase tracking-wider">Not
+                        connected</p>
+                    <p id="sidebar-db-name" class="text-sm font-semibold text-white truncate">—</p>
+                </div>
+                <div id="conn-status-dot" class="w-2.5 h-2.5 rounded-full bg-gray-600"></div>
+            </div>
+            <button onclick="disconnectDB()"
+                class="w-full py-2 px-3 rounded-lg bg-red-900/30 hover:bg-red-900/50 border border-red-800/30 text-red-400 hover:text-red-300 text-xs font-medium transition-all flex items-center justify-center gap-2">
+                🔌 Disconnect
+            </button>
+        </div>
+
+        <!-- Schema Tree Header -->
+        <div class="px-4 py-3 flex items-center justify-between">
+            <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Schema Explorer</h3>
+            <span id="table-count" class="text-xs text-indigo-400 bg-indigo-900/30 px-2 py-0.5 rounded-full">0
+                tables</span>
+        </div>
+
+        <!-- Schema Tree -->
+        <div id="schema-tree" class="flex-1 overflow-y-auto px-2 pb-4 space-y-1">
+            <div class="text-center text-gray-600 text-sm py-8">
+                <div class="text-3xl mb-2">📋</div>
+                Loading schema...
+            </div>
+        </div>
+
+        <!-- Session info -->
+        <div class="p-3 border-t border-indigo-900/30">
+            <p class="text-xs text-gray-600 truncate" id="session-display">Session: —</p>
+        </div>
+    </aside>
+
+    <!-- ─── RIGHT PANEL: Chat Interface ────────────────────────────── -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+
+        <!-- Chat Header -->
+        <div class="px-6 py-4 border-b border-indigo-900/20 flex items-center justify-between">
+            <div>
+                <h2 class="text-lg font-bold text-white">AI Query Agent</h2>
+                <p class="text-sm text-gray-500">Ask anything about your database in plain English</p>
+            </div>
+            <button onclick="clearChat()"
+                class="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:text-gray-300 hover:bg-white/5 transition-all">
+                🗑️ Clear chat
+            </button>
+        </div>
+
+        <!-- Messages -->
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-6 space-y-6">
+            <!-- Welcome message -->
+            <div id="welcome-msg" class="flex gap-4">
+                <div
+                    class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center text-sm flex-shrink-0 mt-1">
+                    🤖</div>
+                <div class="glass rounded-2xl rounded-tl-sm px-5 py-4 max-w-2xl">
+                    <p class="text-gray-200 mb-2 font-medium">Hello! I'm your database AI assistant 👋</p>
+                    <p class="text-gray-400 text-sm">I've analyzed your database schema and I'm ready to help. Try
+                        asking:</p>
+                    <ul class="mt-3 space-y-1.5 text-sm">
+                        <li class="cursor-pointer text-indigo-300 hover:text-indigo-200 transition-colors"
+                            onclick="insertPrompt('Show me all tables and their row counts')">
+                            → Show me all tables and their row counts
+                        </li>
+                        <li class="cursor-pointer text-indigo-300 hover:text-indigo-200 transition-colors"
+                            onclick="insertPrompt('Give me a query to get the top 5 rows from the first table')">
+                            → Give me a query to get the top 5 rows from the first table
+                        </li>
+                        <li class="cursor-pointer text-indigo-300 hover:text-indigo-200 transition-colors"
+                            onclick="insertPrompt('What are the relationships between tables?')">
+                            → What are the relationships between tables?
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Typing indicator (hidden by default) -->
+        <div id="typing-indicator" class="hidden px-6 py-2">
+            <div class="flex gap-4">
+                <div
+                    class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center text-sm flex-shrink-0">
+                    🤖</div>
+                <div class="glass rounded-2xl rounded-tl-sm px-5 py-3.5 flex items-center gap-1.5">
+                    <div class="typing-dot w-2 h-2 rounded-full bg-indigo-400"></div>
+                    <div class="typing-dot w-2 h-2 rounded-full bg-indigo-400"></div>
+                    <div class="typing-dot w-2 h-2 rounded-full bg-indigo-400"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input area -->
+        <div class="p-4 border-t border-indigo-900/20">
+            <div class="flex gap-3 items-end">
+                <div
+                    class="flex-1 glass rounded-2xl border border-indigo-900/30 focus-within:border-indigo-500/50 transition-colors">
+                    <textarea id="chat-input" rows="1"
+                        placeholder="Ask anything... e.g. 'Give me the top 5 users by order count'"
+                        class="w-full bg-transparent px-5 py-4 text-gray-200 placeholder-gray-600 resize-none outline-none text-sm leading-relaxed max-h-32"
+                        onkeydown="handleKeyDown(event)" oninput="autoResize(this)"></textarea>
+                </div>
+                <button onclick="sendMessage()"
+                    class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 flex items-center justify-center transition-all hover:shadow-lg hover:shadow-indigo-500/30 active:scale-95 flex-shrink-0">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                    </svg>
+                </button>
+            </div>
+            <p class="text-xs text-gray-700 mt-2 text-center">Press <kbd
+                    class="bg-gray-800 px-1.5 py-0.5 rounded text-gray-500">Shift+Enter</kbd> for new line, <kbd
+                    class="bg-gray-800 px-1.5 py-0.5 rounded text-gray-500">Enter</kbd> to send</p>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/agent.js"></script>
+{% endblock %}
